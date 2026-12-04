@@ -1,0 +1,64 @@
+name: Release
+
+# Push a tag like v0.1.2 to build Patchpad for macOS (one universal .dmg for
+# Intel and Apple Silicon) and Linux (.deb and AppImage), and attach them to a
+# GitHub Release for that tag. The macOS build is not signed or notarized.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-latest
+            args: --target universal-apple-darwin --bundles app,dmg
+          - platform: ubuntu-22.04 # oldest supported Ubuntu, so the .deb runs on 22.04 and newer
+            args: --bundles deb,appimage
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Tauri system libraries (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file \
+            libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev pkg-config
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ runner.os == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: Patchpad ${{ github.ref_name }}
+          releaseBody: |
+            Downloads for this release are below.
+
+            - **macOS** (Intel and Apple Silicon): `Patchpad_*_universal.dmg`. It isn't signed, so the first time, right-click Patchpad in Applications and choose Open.
+            - **Ubuntu / Debian**: `Patchpad_*_amd64.deb`, then `sudo apt install ./Patchpad_*_amd64.deb`
+            - **Other Linux**: `Patchpad_*_amd64.AppImage`, then `chmod +x` and run it.
+          releaseDraft: false
+          prerelease: false
+          args: ${{ matrix.args }}

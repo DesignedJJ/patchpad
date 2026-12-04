@@ -1,0 +1,57 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Patchpad",
+  "mainBinaryName": "patchpad",
+  "version": "0.1.2",
+  "identifier": "io.github.designedjj.patchpad",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:1420",
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Patchpad",
+        "width": 1280,
+        "height": 820,
+        "minWidth": 640,
+        "minHeight": 400,
+        "theme": "Dark",
+        "backgroundColor": "#101317"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "deb",
+      "appimage"
+    ],
+    "category": "DeveloperTool",
+    "shortDescription": "A fast notepad for code, configs and servers",
+    "longDescription": "Patchpad is a lightweight code editor with syntax highlighting, network-aware highlighting for IPs, subnets and MAC addresses, and built-in SFTP editing for hosts in your SSH config.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "linux": {
+      "deb": {
+        "section": "editors"
+      }
+    },
+    "macOS": {
+      "minimumSystemVersion": "10.15"
+    },
+    "copyright": "Copyright (c) 2026 DesignedJJ"
+  }
+}
