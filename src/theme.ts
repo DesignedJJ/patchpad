@@ -2,58 +2,64 @@ import { EditorView } from '@codemirror/view';
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { tags as t } from '@lezer/highlight';
 
-// Colors match the approved mockup: near-black ground, cool grey ink,
-// one blue accent.
+// Every color here is a CSS variable from src/themes.ts, so switching themes
+// recolors open editors without rebuilding them. Only light vs dark needs a
+// reconfigure (see themeSlot in editorSetup.ts), because CodeMirror picks some
+// of its own defaults from it.
+const v = (name: string) => `var(--${name})`;
 export const C = {
-  win: '#101317',
-  line: '#1d2229',
-  ink: '#d5dae0',
-  dim: '#7d8691',
-  faint: '#454d57',
-  acc: '#4d8dff',
-  comment: '#5d6772',
-  string: '#a7d18c',
-  keyword: '#c3a6ff',
-  number: '#e7c36e',
-  variable: '#f28b82',
-  func: '#7fc8f8',
+  win: v('win'),
+  line: v('line'),
+  ink: v('ink'),
+  dim: v('dim'),
+  faint: v('faint'),
+  acc: v('acc'),
+  prod: v('prod'),
+  comment: v('syn-comment'),
+  string: v('syn-string'),
+  keyword: v('syn-keyword'),
+  number: v('syn-number'),
+  variable: v('syn-variable'),
+  func: v('syn-func'),
 };
 
-export const editorTheme = EditorView.theme(
-  {
-    '&': { color: C.ink, backgroundColor: C.win, height: '100%' },
-    '.cm-scroller': { fontFamily: 'var(--mono)', fontSize: '13.5px', lineHeight: '21px' },
-    '.cm-content': { caretColor: C.acc, padding: '8px 0 40px' },
-    '.cm-cursor, .cm-dropCursor': { borderLeftColor: C.acc, borderLeftWidth: '2px' },
-    '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, ::selection': {
-      backgroundColor: '#23324a !important',
-    },
-    '.cm-activeLine': { backgroundColor: '#141a22' },
-    '.cm-gutters': { backgroundColor: C.win, color: C.faint, border: 'none' },
-    '.cm-lineNumbers .cm-gutterElement': { padding: '0 18px 0 12px', minWidth: '40px' },
-    '.cm-activeLineGutter': { backgroundColor: '#141a22', color: C.ink },
-    '.cm-foldPlaceholder': { backgroundColor: 'transparent', border: `1px solid ${C.line}`, color: C.dim },
-    '.cm-matchingBracket, .cm-nonmatchingBracket': { backgroundColor: '#1f2a3a', outline: `1px solid #2f4466` },
-    '.cm-selectionMatch': { backgroundColor: '#1c2533' },
-    '.cm-searchMatch': { backgroundColor: '#3a3220', outline: '1px solid #6b5a2a' },
-    '.cm-searchMatch.cm-searchMatch-selected': { backgroundColor: '#1b2a44', outline: `1px solid ${C.acc}` },
-    '.cm-tooltip': { backgroundColor: '#171b21', border: '1px solid #2b323b', borderRadius: '3px', color: C.ink },
-    '.cm-tooltip-autocomplete ul li[aria-selected]': { backgroundColor: '#1b2638', color: C.ink },
-    '.cm-panels': { backgroundColor: '#0d1014', color: C.ink },
-    '.cm-panels.cm-panels-top': { borderBottom: `1px solid ${C.line}` },
-    '.cm-panels.cm-panels-bottom': { borderTop: `1px solid ${C.line}` },
-    '.cm-panel.cm-search': { padding: '6px 12px', fontFamily: 'var(--mono)', fontSize: '12px' },
-    '.cm-panel.cm-search input, .cm-panel.cm-search button': {
-      fontFamily: 'var(--mono)',
-      fontSize: '12px',
-      borderRadius: '2px',
-    },
-    '.cm-textfield': { backgroundColor: '#14181d', border: `1px solid ${C.line}`, color: C.ink },
-    '.cm-button': { backgroundImage: 'none', backgroundColor: '#14181d', border: `1px solid ${C.line}`, color: C.ink },
-    '.cm-panel.cm-search label': { color: C.dim },
+const styles = {
+  '&': { color: C.ink, backgroundColor: C.win, height: '100%' },
+  '.cm-scroller': { fontFamily: 'var(--mono)', fontSize: '13.5px', lineHeight: '21px' },
+  '.cm-content': { caretColor: C.acc, padding: '8px 0 40px' },
+  '.cm-cursor, .cm-dropCursor': { borderLeftColor: C.acc, borderLeftWidth: '2px' },
+  '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, ::selection': {
+    backgroundColor: `${v('ed-sel')} !important`,
   },
-  { dark: true },
-);
+  '.cm-activeLine': { backgroundColor: v('ed-active') },
+  '.cm-gutters': { backgroundColor: C.win, color: C.faint, border: 'none' },
+  '.cm-lineNumbers .cm-gutterElement': { padding: '0 18px 0 12px', minWidth: '40px' },
+  '.cm-activeLineGutter': { backgroundColor: v('ed-active'), color: C.ink },
+  '.cm-foldPlaceholder': { backgroundColor: 'transparent', border: `1px solid ${C.line}`, color: C.dim },
+  '.cm-matchingBracket, .cm-nonmatchingBracket': { backgroundColor: v('bracket'), outline: `1px solid ${v('bracket-line')}` },
+  '.cm-selectionMatch': { backgroundColor: v('match') },
+  '.cm-searchMatch': { backgroundColor: v('find'), outline: `1px solid ${v('find-line')}` },
+  '.cm-searchMatch.cm-searchMatch-selected': { backgroundColor: v('find-sel'), outline: `1px solid ${C.acc}` },
+  '.cm-tooltip': { backgroundColor: v('tip'), border: `1px solid ${v('border')}`, borderRadius: '3px', color: C.ink },
+  '.cm-tooltip-autocomplete ul li[aria-selected]': { backgroundColor: v('pal-sel'), color: C.ink },
+  '.cm-panels': { backgroundColor: v('sunk'), color: C.ink },
+  '.cm-panels.cm-panels-top': { borderBottom: `1px solid ${C.line}` },
+  '.cm-panels.cm-panels-bottom': { borderTop: `1px solid ${C.line}` },
+  '.cm-panel.cm-search': { padding: '6px 12px', fontFamily: 'var(--mono)', fontSize: '12px' },
+  '.cm-panel.cm-search input, .cm-panel.cm-search button': {
+    fontFamily: 'var(--mono)',
+    fontSize: '12px',
+    borderRadius: '2px',
+  },
+  '.cm-textfield': { backgroundColor: v('panel'), border: `1px solid ${C.line}`, color: C.ink },
+  '.cm-button': { backgroundImage: 'none', backgroundColor: v('panel'), border: `1px solid ${C.line}`, color: C.ink },
+  '.cm-panel.cm-search label': { color: C.dim },
+};
+
+const darkTheme = EditorView.theme(styles, { dark: true });
+const lightTheme = EditorView.theme(styles, { dark: false });
+/** The editor chrome for a light or dark theme. Colors come from CSS variables either way. */
+export const editorTheme = (dark: boolean) => (dark ? darkTheme : lightTheme);
 
 export const highlight = syntaxHighlighting(
   HighlightStyle.define([
@@ -73,6 +79,6 @@ export const highlight = syntaxHighlighting(
     { tag: t.monospace, color: C.string },
     { tag: t.list, color: C.acc },
     { tag: t.meta, color: C.dim },
-    { tag: t.invalid, color: '#ff5b4f' },
+    { tag: t.invalid, color: C.prod },
   ]),
 );

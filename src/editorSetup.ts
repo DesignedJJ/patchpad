@@ -20,6 +20,13 @@ import { networkHighlighting } from './netHighlight';
 
 export const langSlot = new Compartment();
 export const wrapSlot = new Compartment();
+export const themeSlot = new Compartment();
+
+let dark = true;
+/** Light or dark editor chrome for editors created from now on. */
+export function setEditorDark(d: boolean) {
+  dark = d;
+}
 
 export function makeState(doc: string, lang: Extension, wrap: boolean, onUpdate: Extension): EditorState {
   return EditorState.create({
@@ -47,7 +54,7 @@ export function makeState(doc: string, lang: Extension, wrap: boolean, onUpdate:
       highlightSelectionMatches(),
       search({ top: true }),
       keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...searchKeymap, ...historyKeymap, ...foldKeymap, indentWithTab]),
-      editorTheme,
+      themeSlot.of(editorTheme(dark)),
       highlight,
       networkHighlighting(),
       langSlot.of(lang),

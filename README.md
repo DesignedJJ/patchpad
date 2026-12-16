@@ -27,6 +27,7 @@ A fast, dark text editor for people who live in config files. Think notepad, but
 - A collapsible sidebar (the button at the left of the tab bar, or `Ctrl B`), remembered between launches.
 - Tabs, find and replace, go to line, code folding, bracket matching, multiple cursors, word wrap.
 - JetBrains Mono.
+- Ten color themes, switched from the command palette (see [Themes](#themes)).
 - Keeps LF or CRLF line endings the way the file had them.
 
 **File and Scratch modes**
@@ -34,6 +35,29 @@ A fast, dark text editor for people who live in config files. Think notepad, but
 - **Scratch** notes save themselves as you type to your notes folder (`~/.local/share/patchpad/notes` on Linux, `~/Library/Application Support/patchpad/notes` on macOS), so jotting down a VLAN plan or a MAC from a dead port takes no thought. A note can be turned into a real file with Save as.
 - Patchpad opens straight into a blank scratch note, so you can start typing the moment it's up (unless you open files from the command line).
 - Open tabs and notes come back when you reopen Patchpad.
+
+## Themes
+
+Open the command palette (`Ctrl K`), choose **Change theme** and pick one. The whole window changes at once (editor, sidebar, tabs, status bar, dialogs and tooltips), and Patchpad opens in the same theme next time.
+
+![The ten themes](docs/themes.png)
+
+| Theme | Look |
+| --- | --- |
+| Midnight (default) | Near-black with one blue accent, the original Patchpad look |
+| Paper | Light: off-white with dark grey text |
+| Graphite | Softer dark grey with lower contrast |
+| Terminal | Pure black with a green accent |
+| Dracula | Dark purple-grey with pink, purple and green |
+| Nord | Cool arctic blue-greys |
+| Gruvbox Dark | Warm retro browns with orange and yellow |
+| Tokyo Night | Deep navy with soft blue and purple |
+| Catppuccin Mocha | Soft pastels on a dark mocha base |
+| Solarized Light | Light: warm cream |
+
+Every theme keeps a clear red for production servers and its own readable colors for private and public IPs, loopback and link-local addresses, and MACs. The published themes use their own palettes for everything else; only those network colors are adjusted where the original red or orange was too dim on its background. The tests in `src/themes.test.ts` check text contrast for every theme.
+
+To add a theme, add an entry to `THEMES` in `src/themes.ts` and run `npm test`.
 
 ## Install
 
@@ -128,8 +152,8 @@ To build a Linux package that runs on older Ubuntu releases, build on the oldest
 Pushing a version tag builds everything on GitHub Actions and attaches it to a GitHub Release:
 
 ```sh
-git tag v0.1.2
-git push origin v0.1.2
+git tag v0.1.3
+git push origin v0.1.3
 ```
 
 The workflow is in `.github/workflows/release.yml`. It builds a universal macOS `.dmg` and a Linux `.deb` and AppImage. Bump the version in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json` before tagging a new one.
@@ -137,7 +161,7 @@ The workflow is in `.github/workflows/release.yml`. It builds a universal macOS 
 ### Tests
 
 ```sh
-npm test               # network parsing and subnet math (Vitest)
+npm test               # network parsing, subnet math, themes (Vitest)
 npm run test:rust      # ssh config parsing and file handling (cargo test)
 npm run build          # type check and production bundle
 ```
@@ -151,6 +175,7 @@ src/                 React + TypeScript front end
   App.tsx            window layout, tabs, palette, dialogs
   net.ts             IPv4 / CIDR / MAC parsing and subnet math
   netHighlight.ts    CodeMirror highlighting and tooltips
+  themes.ts          the ten color themes and theme saving
   languages.ts       language detection
 src-tauri/src/       Rust back end
   sshconfig.rs       ~/.ssh/config parser
@@ -173,6 +198,15 @@ public/oui.txt       MAC vendor list (regenerate with `npm run oui`)
 - Built with [Tauri](https://tauri.app), [CodeMirror](https://codemirror.net) and [React](https://react.dev). SSH and SFTP use libssh2 through the [ssh2](https://crates.io/crates/ssh2) crate.
 - MAC vendor data from the IEEE Registration Authority, via the [oui-data](https://github.com/silverwind/oui-data) package (BSD 2-Clause, see `public/oui-LICENSE.txt`).
 - [JetBrains Mono](https://www.jetbrains.com/lp/mono/) font, SIL Open Font License 1.1.
+- Theme palettes, each under the MIT License:
+  - [Dracula](https://draculatheme.com) by Dracula Theme
+  - [Nord](https://www.nordtheme.com) by Arctic Ice Studio and Sven Greb
+  - [Gruvbox](https://github.com/morhetz/gruvbox) by Pavel Pertsev
+  - [Tokyo Night](https://github.com/enkia/tokyo-night-vscode-theme) by Enkia
+  - [Catppuccin](https://catppuccin.com) by Catppuccin
+  - [Solarized](https://ethanschoonover.com/solarized/) by Ethan Schoonover
+
+  Midnight, Paper, Graphite and Terminal are Patchpad's own.
 
 ## License
 

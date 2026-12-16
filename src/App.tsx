@@ -6,7 +6,9 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import { open as openDialog, save as saveDialog } from '@tauri-apps/plugin-dialog';
 import { api, errText, isErr, type Entry, type Env, type Host, type Note } from './api';
 import { LANGS, detectLang, langExtension, type Lang } from './languages';
-import { langSlot, makeState, wrapSlot } from './editorSetup';
+import { langSlot, makeState, setEditorDark, themeSlot, wrapSlot } from './editorSetup';
+import { editorTheme } from './theme';
+import { applyTheme, getTheme, loadThemeId, saveThemeId, THEMES } from './themes';
 import { pinAtCursor, setSubnetSource } from './netHighlight';
 import { findSubnets, loadOui } from './net';
 
@@ -49,8 +51,9 @@ interface Modal {
 
 // ---------- helpers ----------
 
-const HOST_COLORS = ['#b18cff', '#4fd6c2', '#e7c36e', '#7fc8f8', '#f08bd6', '#a7d18c'];
-const PROD = '#ff5b4f';
+// Server colors come from the current theme (src/themes.ts).
+const HOST_COLORS = ['var(--h1)', 'var(--h2)', 'var(--h3)', 'var(--h4)', 'var(--h5)', 'var(--h6)'];
+const PROD = 'var(--prod)';
 const basename = (p: string) => p.replace(/\/+$/, '').split('/').pop() || p;
 let seq = 0;
 const newId = () => `t${Date.now().toString(36)}${(seq++).toString(36)}`;
@@ -151,6 +154,7 @@ export default function App() {
   const [hidden, setHidden] = useState<boolean>(() => load('hidden', false));
   const [sidebar, setSidebar] = useState<boolean>(() => load('sidebar', true));
   const [wrap, setWrap] = useState<boolean>(() => load('wrap', false));
+  const [themeId, setThemeId] = useState<string>(() => loadThemeId(localStorage));
   const [openHosts, setOpenHosts] = useState<Record<string, boolean>>({});
   const [pal, setPal] = useState<Palette | null>(null);
   const [modal, setModal] = useState<Modal | null>(null);
@@ -646,6 +650,23 @@ export default function App() {
     }
   }, [wrap]);
 
+  // Theme: colors are CSS variables, so applying them recolors everything at
+  // once. Editors only need a reconfigure for CodeMirror's light/dark defaults.
+  useEffect(() => {
+    const theme = getTheme(themeId);
+    applyTheme(document.documentElement, theme);
+    saveThemeId(localStorage, theme.id);
+    setEditorDark(theme.dark);
+    const ext = editorTheme(theme.dark);
+    for (const [id, st] of states.current) {
+      if (id === activeRef.current && view.current) view.current.dispatch({ effects: themeSlot.reconfigure(ext) });
+      else states.current.set(id, st.update({ effects: themeSlot.reconfigure(ext) }).state);
+    }
+    const w = getCurrentWindow();
+    w.setTheme(theme.dark ? 'dark' : 'light').catch(() => {});
+    w.setBackgroundColor(theme.base.win).catch(() => {});
+  }, [themeId]);
+
   const switchMode = useCallback(
     async (m: 'File' | 'Scratch') => {
       const cur = tabsRef.current.find((t) => t.id === activeRef.current);
@@ -791,6 +812,21 @@ export default function App() {
     [hosts, hostStatus, openRemote],
   );
 
+  const chooseTheme = useCallback(() => {
+    setPal({
+      mode: 'list',
+      placeholder: 'Pick a theme',
+      items: THEMES.map((t) => ({
+        label: t.name,
+        hint: (t.id === themeId ? 'current · ' : '') + (t.dark ? 'dark' : 'light'),
+        run: () => {
+          setThemeId(t.id);
+          say(`Theme: ${t.name}`);
+        },
+      })),
+    });
+  }, [themeId, say]);
+
   const commands = useCallback((): PalItem[] => {
     const c = tabsRef.current.find((t) => t.id === activeRef.current);
     const items: PalItem[] = tabsRef.current.map((t) => ({
@@ -818,6 +854,7 @@ export default function App() {
       { label: 'Switch mode: File / Scratch', run: () => switchMode(c?.kind === 'scratch' ? 'File' : 'Scratch') },
       { label: wrap ? 'Turn off word wrap' : 'Turn on word wrap', hint: 'Alt Z', run: () => setWrap((w) => !w) },
       { label: sidebar ? 'Hide sidebar' : 'Show sidebar', hint: 'Ctrl B', run: () => setSidebar((s) => !s) },
+      { label: 'Change theme', hint: getTheme(themeId).name, run: chooseTheme },
       { label: 'Open folder in sidebar', run: async () => { const d = await openDialog({ directory: true, defaultPath: root }); if (typeof d === 'string') setRoot(d); } },
       { label: hidden ? 'Hide dotfiles in sidebar' : 'Show dotfiles in sidebar', run: () => setHidden((h) => !h) },
       { label: 'Reload servers from ~/.ssh/config', run: refreshHosts },
@@ -848,7 +885,7 @@ export default function App() {
       if (hostStatus[h.alias]?.state === 'connected') items.push({ label: `Disconnect ${h.alias}`, run: () => api.disconnect(h.alias).then(() => setHostStatus((s) => ({ ...s, [h.alias]: { state: 'idle' } }))) });
     }
     return items;
-  }, [saveTab, saveAs, openFileDialog, openOnServer, newScratch, closeTab, goToLine, setLang, switchMode, wrap, sidebar, hidden, root, refreshHosts, env, reloadTab, isProd, toggleProd, hosts, hostStatus, ask, say, dropTab]);
+  }, [saveTab, saveAs, openFileDialog, openOnServer, newScratch, closeTab, goToLine, setLang, switchMode, wrap, sidebar, hidden, root, refreshHosts, env, reloadTab, isProd, toggleProd, hosts, hostStatus, ask, say, dropTab, themeId, chooseTheme]);
 
   const openPalette = useCallback(() => setPal({ mode: 'list', placeholder: 'Type a command or a tab name', items: commands() }), [commands]);
 
@@ -1100,8 +1137,8 @@ export default function App() {
           className="host"
           style={
             cur?.kind === 'remote'
-              ? { background: color, color: '#160806' }
-              : { background: '#1d232b', color: 'var(--ink)' }
+              ? { background: color, color: 'var(--on-host)' }
+              : { background: 'var(--local)', color: 'var(--ink)' }
           }
         >
           {cur?.kind === 'remote' ? (

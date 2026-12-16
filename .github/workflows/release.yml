@@ -1,6 +1,6 @@
 name: Release
 
-# Push a tag like v0.1.2 to build Patchpad for macOS (one universal .dmg for
+# Push a tag like v0.1.3 to build Patchpad for macOS (one universal .dmg for
 # Intel and Apple Silicon) and Linux (.deb and AppImage), and attach them to a
 # GitHub Release for that tag. The macOS build is not signed or notarized.
 
