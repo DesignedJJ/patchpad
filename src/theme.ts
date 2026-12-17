@@ -32,6 +32,8 @@ const styles = {
     backgroundColor: `${v('ed-sel')} !important`,
   },
   '.cm-activeLine': { backgroundColor: v('ed-active') },
+  // See selectionMarker in editorSetup.ts: let the selection show on the cursor line.
+  '&.pp-has-selection .cm-activeLine': { backgroundColor: 'transparent' },
   '.cm-gutters': { backgroundColor: C.win, color: C.faint, border: 'none' },
   '.cm-lineNumbers .cm-gutterElement': { padding: '0 18px 0 12px', minWidth: '40px' },
   '.cm-activeLineGutter': { backgroundColor: v('ed-active'), color: C.ink },

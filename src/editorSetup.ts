@@ -28,6 +28,18 @@ export function setEditorDark(d: boolean) {
   dark = d;
 }
 
+// The active-line background is opaque and sits above CodeMirror's selection
+// layer, so on the cursor line it hid the selection (select-all showed one line
+// unhighlighted). While any text is selected, tag the editor so the theme can
+// drop the active-line background; with a plain cursor it stays as before.
+export function hasSelection(state: EditorState): boolean {
+  return state.selection.ranges.some((r) => !r.empty);
+}
+const noAttrs: Record<string, string> = {};
+export const selectionMarker = EditorView.editorAttributes.compute(['selection'], (state) =>
+  hasSelection(state) ? { class: 'pp-has-selection' } : noAttrs,
+);
+
 export function makeState(doc: string, lang: Extension, wrap: boolean, onUpdate: Extension): EditorState {
   return EditorState.create({
     doc,
@@ -51,6 +63,7 @@ export function makeState(doc: string, lang: Extension, wrap: boolean, onUpdate:
       rectangularSelection(),
       crosshairCursor(),
       highlightActiveLine(),
+      selectionMarker,
       highlightSelectionMatches(),
       search({ top: true }),
       keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...searchKeymap, ...historyKeymap, ...foldKeymap, indentWithTab]),
