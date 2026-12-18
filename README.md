@@ -28,6 +28,8 @@ A fast, dark text editor for people who live in config files. Think notepad, but
 - Tabs, find and replace, go to line, code folding, bracket matching, multiple cursors, word wrap.
 - JetBrains Mono.
 - Ten color themes, switched from the command palette (see [Themes](#themes)).
+- Zoom the whole window with `Ctrl +`, `Ctrl -` and `Ctrl 0`, or `Ctrl` and the mouse wheel. The zoom level is remembered between launches.
+- The window remembers its size, position and maximized state, and shrinks to fit when it opens on a smaller screen.
 - Keeps LF or CRLF line endings the way the file had them.
 
 **File and Scratch modes**
@@ -115,6 +117,7 @@ On macOS, use `Cmd` wherever this says `Ctrl`.
 | `Ctrl G` | Go to line |
 | `Ctrl B` | Show or hide the sidebar |
 | `Alt Z` | Word wrap |
+| `Ctrl +` / `Ctrl -` / `Ctrl 0` | Zoom in / out / reset |
 
 ## Build from source
 
@@ -176,6 +179,7 @@ src/                 React + TypeScript front end
   net.ts             IPv4 / CIDR / MAC parsing and subnet math
   netHighlight.ts    CodeMirror highlighting and tooltips
   themes.ts          the ten color themes and theme saving
+  zoom.ts            window zoom levels, keys and saving
   languages.ts       language detection
 src-tauri/src/       Rust back end
   sshconfig.rs       ~/.ssh/config parser

@@ -1,6 +1,6 @@
 [package]
 name = "patchpad"
-version = "0.1.4"
+version = "0.1.5"
 description = "Patchpad: a fast notepad for code, configs and servers"
 authors = ["DesignedJJ"]
 repository = "https://github.com/DesignedJJ/patchpad"
@@ -28,6 +28,7 @@ dirs = "6"
 base64 = "0.22"
 sha2 = "0.10"
 thiserror = "2"
+tauri-plugin-window-state = "2"
 
 # macOS has no system OpenSSL for libssh2 to link, so build it in. This also
 # lets one build cover both Intel and Apple Silicon.

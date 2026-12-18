@@ -3,6 +3,7 @@ import { EditorView } from '@codemirror/view';
 import { EditorState } from '@codemirror/state';
 import { openSearchPanel } from '@codemirror/search';
 import { getCurrentWindow } from '@tauri-apps/api/window';
+import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { open as openDialog, save as saveDialog } from '@tauri-apps/plugin-dialog';
 import { api, errText, isErr, type Entry, type Env, type Host, type Note } from './api';
 import { LANGS, detectLang, langExtension, type Lang } from './languages';
@@ -11,6 +12,7 @@ import { editorTheme } from './theme';
 import { applyTheme, getTheme, loadThemeId, saveThemeId, THEMES } from './themes';
 import { pinAtCursor, setSubnetSource } from './netHighlight';
 import { findSubnets, loadOui } from './net';
+import { DEFAULT_ZOOM, loadZoom, saveZoom, stepZoom, zoomKey, zoomLabel } from './zoom';
 
 // ---------- types ----------
 
@@ -155,6 +157,7 @@ export default function App() {
   const [sidebar, setSidebar] = useState<boolean>(() => load('sidebar', true));
   const [wrap, setWrap] = useState<boolean>(() => load('wrap', false));
   const [themeId, setThemeId] = useState<string>(() => loadThemeId(localStorage));
+  const [zoom, setZoom] = useState<number>(() => loadZoom(localStorage));
   const [openHosts, setOpenHosts] = useState<Record<string, boolean>>({});
   const [pal, setPal] = useState<Palette | null>(null);
   const [modal, setModal] = useState<Modal | null>(null);
@@ -184,6 +187,39 @@ export default function App() {
     (title: string, body: ReactNode, buttons: ModalBtn[]) => new Promise<string>((resolve) => setModal({ title, body, buttons, resolve })),
     [],
   );
+
+  // Zoom: the whole window, like a browser. Saved between launches.
+  const zoomRef = useRef(zoom);
+  zoomRef.current = zoom;
+  useEffect(() => {
+    getCurrentWebview()
+      .setZoom(zoom)
+      .catch(() => {});
+    saveZoom(localStorage, zoom);
+  }, [zoom]);
+  const zoomBy = useCallback(
+    (dir: 1 | -1 | 0) => {
+      const z = dir === 0 ? DEFAULT_ZOOM : stepZoom(zoomRef.current, dir);
+      setZoom(z);
+      say(`Zoom: ${zoomLabel(z)}`);
+    },
+    [say],
+  );
+  // Ctrl + mouse wheel (or a trackpad pinch) zooms too.
+  useEffect(() => {
+    let acc = 0;
+    const onWheel = (e: WheelEvent) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      e.preventDefault();
+      acc += e.deltaY;
+      if (Math.abs(acc) >= 50) {
+        zoomBy(acc < 0 ? 1 : -1);
+        acc = 0;
+      }
+    };
+    window.addEventListener('wheel', onWheel, { passive: false, capture: true });
+    return () => window.removeEventListener('wheel', onWheel, { capture: true });
+  }, [zoomBy]);
 
   const isProd = useCallback((alias?: string) => !!alias && (prodMap[alias] ?? /prod/i.test(alias)), [prodMap]);
   const hostColor = useCallback(
@@ -855,6 +891,9 @@ export default function App() {
       { label: wrap ? 'Turn off word wrap' : 'Turn on word wrap', hint: 'Alt Z', run: () => setWrap((w) => !w) },
       { label: sidebar ? 'Hide sidebar' : 'Show sidebar', hint: 'Ctrl B', run: () => setSidebar((s) => !s) },
       { label: 'Change theme', hint: getTheme(themeId).name, run: chooseTheme },
+      { label: 'Zoom in', hint: 'Ctrl +', run: () => zoomBy(1) },
+      { label: 'Zoom out', hint: 'Ctrl -', run: () => zoomBy(-1) },
+      { label: 'Reset zoom', hint: `Ctrl 0 · now ${zoomLabel(zoom)}`, run: () => zoomBy(0) },
       { label: 'Open folder in sidebar', run: async () => { const d = await openDialog({ directory: true, defaultPath: root }); if (typeof d === 'string') setRoot(d); } },
       { label: hidden ? 'Hide dotfiles in sidebar' : 'Show dotfiles in sidebar', run: () => setHidden((h) => !h) },
       { label: 'Reload servers from ~/.ssh/config', run: refreshHosts },
@@ -885,7 +924,7 @@ export default function App() {
       if (hostStatus[h.alias]?.state === 'connected') items.push({ label: `Disconnect ${h.alias}`, run: () => api.disconnect(h.alias).then(() => setHostStatus((s) => ({ ...s, [h.alias]: { state: 'idle' } }))) });
     }
     return items;
-  }, [saveTab, saveAs, openFileDialog, openOnServer, newScratch, closeTab, goToLine, setLang, switchMode, wrap, sidebar, hidden, root, refreshHosts, env, reloadTab, isProd, toggleProd, hosts, hostStatus, ask, say, dropTab, themeId, chooseTheme]);
+  }, [saveTab, saveAs, openFileDialog, openOnServer, newScratch, closeTab, goToLine, setLang, switchMode, wrap, sidebar, hidden, root, refreshHosts, env, reloadTab, isProd, toggleProd, hosts, hostStatus, ask, say, dropTab, themeId, chooseTheme, zoom, zoomBy]);
 
   const openPalette = useCallback(() => setPal({ mode: 'list', placeholder: 'Type a command or a tab name', items: commands() }), [commands]);
 
@@ -897,7 +936,9 @@ export default function App() {
       const k = e.key.toLowerCase();
       const c = tabsRef.current.find((t) => t.id === activeRef.current);
       let handled = true;
-      if (mod && !e.shiftKey && k === 'k') pal ? setPal(null) : openPalette();
+      const zk = zoomKey(e);
+      if (zk !== null) zoomBy(zk);
+      else if (mod && !e.shiftKey && k === 'k') pal ? setPal(null) : openPalette();
       else if (mod && e.shiftKey && k === 'p') openPalette();
       else if (mod && !e.shiftKey && k === 's') c && saveTab(c.id);
       else if (mod && e.shiftKey && k === 's') c && saveAs(c.id);
@@ -924,7 +965,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [modal, pal, openPalette, saveTab, saveAs, openFileDialog, openOnServer, newScratch, closeTab, goToLine, say]);
+  }, [modal, pal, openPalette, saveTab, saveAs, openFileDialog, openOnServer, newScratch, closeTab, goToLine, say, zoomBy]);
 
   // ----- render -----
   const home = env?.home ?? '';
@@ -1165,6 +1206,11 @@ export default function App() {
             <span className="opt">UTF-8</span>
             <span className="opt">{cur.eol === '\r\n' ? 'CRLF' : 'LF'}</span>
           </>
+        )}
+        {zoom !== DEFAULT_ZOOM && (
+          <button className="stb" onClick={() => zoomBy(0)} title="Reset zoom (Ctrl 0)">
+            {zoomLabel(zoom)}
+          </button>
         )}
         <div className="seg" role="group" aria-label="Tab mode">
           <button className={cur && cur.kind !== 'scratch' ? 'on' : ''} onClick={() => switchMode('File')}>
