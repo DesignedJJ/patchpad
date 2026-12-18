@@ -25,7 +25,8 @@ A fast, dark text editor for people who live in config files. Think notepad, but
 **Editor**
 - Syntax highlighting for Python, JavaScript, TypeScript, PHP, SQL, JSON, YAML, Markdown, shell, nginx, HTML, CSS, TOML, INI/.env, Dockerfile and more. The language is detected from the file name, path (`sites-available/…`), shebang and contents, and can be changed from the status bar.
 - A collapsible sidebar (the button at the left of the tab bar, or `Ctrl B`), remembered between launches.
-- Tabs, find and replace, go to line, code folding, bracket matching, multiple cursors, word wrap.
+- Tabs that shrink to share the tab bar as the window narrows, find and replace, go to line, code folding, bracket matching, multiple cursors.
+- Word wrap, on by default: long lines wrap to the window width and keep one line number (`Alt Z` turns it off).
 - JetBrains Mono.
 - Ten color themes, switched from the command palette (see [Themes](#themes)).
 - Zoom the whole window with `Ctrl +`, `Ctrl -` and `Ctrl 0`, or `Ctrl` and the mouse wheel. The zoom level is remembered between launches.
@@ -116,7 +117,7 @@ On macOS, use `Cmd` wherever this says `Ctrl`.
 | `Ctrl F` | Find and replace |
 | `Ctrl G` | Go to line |
 | `Ctrl B` | Show or hide the sidebar |
-| `Alt Z` | Word wrap |
+| `Alt Z` | Word wrap on or off |
 | `Ctrl +` / `Ctrl -` / `Ctrl 0` | Zoom in / out / reset |
 
 ## Build from source

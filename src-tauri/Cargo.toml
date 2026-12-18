@@ -1,6 +1,6 @@
 [package]
 name = "patchpad"
-version = "0.1.5"
+version = "0.1.6"
 description = "Patchpad: a fast notepad for code, configs and servers"
 authors = ["DesignedJJ"]
 repository = "https://github.com/DesignedJJ/patchpad"

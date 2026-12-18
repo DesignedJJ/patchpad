@@ -155,7 +155,9 @@ export default function App() {
   const [root, setRoot] = useState<string>(() => load('root', ''));
   const [hidden, setHidden] = useState<boolean>(() => load('hidden', false));
   const [sidebar, setSidebar] = useState<boolean>(() => load('sidebar', true));
-  const [wrap, setWrap] = useState<boolean>(() => load('wrap', false));
+  // Word wrap is on unless you turn it off (Alt Z). Stored under a new key so
+  // installs that saved the old off default start wrapped.
+  const [wrap, setWrap] = useState<boolean>(() => load('wrapLines', true));
   const [themeId, setThemeId] = useState<string>(() => loadThemeId(localStorage));
   const [zoom, setZoom] = useState<number>(() => loadZoom(localStorage));
   const [openHosts, setOpenHosts] = useState<Record<string, boolean>>({});
@@ -663,6 +665,13 @@ export default function App() {
     [flushNote, ask, saveTab, dropTab],
   );
 
+  // keep the active tab visible when the tab bar is too narrow for all of them
+  useEffect(() => {
+    if (!active) return;
+    const el = document.querySelector<HTMLElement>(`.tabs [data-tab="${CSS.escape(active)}"]`);
+    el?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [active, tabs.length]);
+
   // ----- language, wrap, mode -----
   const setLang = useCallback(
     async (id: string, lang: Lang) => {
@@ -678,7 +687,7 @@ export default function App() {
   );
 
   useEffect(() => {
-    store('wrap', wrap);
+    store('wrapLines', wrap);
     const ext = wrap ? EditorView.lineWrapping : [];
     for (const [id, st] of states.current) {
       if (id === activeRef.current && view.current) view.current.dispatch({ effects: wrapSlot.reconfigure(ext) });
@@ -1080,6 +1089,7 @@ export default function App() {
               return (
                 <div
                   key={t.id}
+                  data-tab={t.id}
                   className={'tab' + (t.id === active ? ' on' : '')}
                   role="tab"
                   tabIndex={0}
@@ -1096,7 +1106,7 @@ export default function App() {
                     </span>
                   )}
                   {t.kind === 'scratch' && <span className="sc">scratch</span>}
-                  <span>{t.name}</span>
+                  <span className="nm">{t.name}</span>
                   <button
                     className={'x' + (t.dirty && t.kind !== 'scratch' ? ' dirty' : '')}
                     title={t.dirty && t.kind !== 'scratch' ? 'Unsaved changes. Close (Ctrl W)' : 'Close (Ctrl W)'}

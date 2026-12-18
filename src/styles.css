@@ -55,11 +55,15 @@ kbd { font: inherit; font-size: 12px; border: 1px solid var(--line); border-bott
 .main { display: grid; grid-template-rows: 36px 28px minmax(0, 1fr); min-height: 0; background: var(--win); }
 .tabs { display: flex; background: var(--bar); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
 .tabs::-webkit-scrollbar { display: none; }
-.tab { display: flex; align-items: center; gap: 8px; padding: 0 8px 0 14px; font-size: 13px; color: var(--dim); border-right: 1px solid var(--line); white-space: nowrap; border-top: 2px solid transparent; cursor: pointer; flex: none; max-width: 280px; }
-.tab > span:not(.hl):not(.sc) { overflow: hidden; text-overflow: ellipsis; }
+/* Tabs share the bar like Sublime's: the open tab keeps its width, the others
+   shrink toward 72px before the bar scrolls, and only the open tab shows the
+   "scratch" label. */
+.tab { display: flex; align-items: center; gap: 8px; padding: 0 6px 0 12px; font-size: 13px; color: var(--dim); border-right: 1px solid var(--line); white-space: nowrap; border-top: 2px solid transparent; cursor: pointer; flex: 0 1 auto; min-width: 72px; max-width: 280px; overflow: hidden; }
+.tab .nm { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .tab:hover { color: var(--ink); }
-.tab.on { background: var(--win); color: var(--ink); margin-bottom: -1px; }
-.tab .hl, .tab .sc, .tab .x { flex: none; }
+.tab.on { background: var(--win); color: var(--ink); margin-bottom: -1px; flex-shrink: 0; max-width: 360px; }
+.tab:not(.on) .sc { display: none; }
+.tab .x, .tab .hl, .tab .sc { flex: none; }
 .tab .hl { font-size: 11px; padding: 0 5px; border: 1px solid currentColor; border-radius: 2px; opacity: .9; }
 .tab .sc { font-size: 11px; color: var(--faint); }
 .tab .x { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 2px; color: var(--faint); }
@@ -72,10 +76,11 @@ kbd { font: inherit; font-size: 12px; border: 1px solid var(--line); border-bott
 .tab .x.dirty:hover svg { display: block; opacity: 1; }
 .tab .x:hover { background: var(--xhover); color: var(--ink); }
 .tabfill { flex: 1; }
-.pk { display: flex; gap: 6px; align-items: center; font-size: 12px; padding: 0 12px; color: var(--dim); flex: none; }
+.pk { display: flex; gap: 6px; align-items: center; font-size: 12px; padding: 0 12px; color: var(--dim); flex: none; position: sticky; right: 0; background: var(--bar); }
 .pk:hover { color: var(--ink); background: var(--hover); }
 
 .crumb { display: flex; align-items: center; gap: 6px; padding: 0 16px; font-size: 12px; color: var(--dim); border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; }
+.crumb > span:first-child { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .crumb .sep { color: var(--faint); }
 .crumb .w { margin-left: auto; color: var(--prod); overflow: hidden; text-overflow: ellipsis; padding-left: 16px; }
 .crumb .w.dim { color: var(--faint); }
